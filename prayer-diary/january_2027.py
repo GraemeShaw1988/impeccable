@@ -59,3 +59,19 @@ CHARITY_LINE = "Scottish Charitable Incorporated Organisation, charity no. SC002
 # Where the PDFs will live once uploaded to Squarespace (upload them with exactly these file names).
 PDF_URL = "https://www.pfscotland.org/s/Prayer-Diary-January-2027.pdf"
 LARGE_PRINT_URL = "https://www.pfscotland.org/s/Prayer-Diary-January-2027-Large-Print.pdf"
+
+# ---- Email to supporters (scripts/build_email.py) ----
+EMAIL_SUBJECT = "Pray with us this January"
+EMAIL_PREVIEW = "A new year of prayer: Alpha begins at HMP Kilmarnock, plus a prayer for every day of the month."
+EMAIL_OPENING = [
+    "Thank you for praying with us for our prisons, and everyone connected with them. Here’s January’s Prayer Diary.",
+    "As a new year begins, we pray for fresh starts: for men and women in prison and their families, for people who left prison over Christmas, and for chaplaincy teams settling back into their routines. We also pray for the Alpha course starting at HMP Kilmarnock, and for fellowship groups at HMP Greenock and HMP Barlinnie.",
+]
+# Dates to pick out (day, title). Keep personal requests out: emails get forwarded.
+EMAIL_HIGHLIGHTS = [
+    (7, "Alpha begins at HMP Kilmarnock"),
+    (18, "Week of Prayer for Christian Unity"),
+    (21, "Men’s fellowship group at HMP Greenock"),
+    (22, "Our team planning day"),
+    (26, "Fellowship groups at HMP Barlinnie"),
+]

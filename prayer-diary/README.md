@@ -71,3 +71,15 @@ Each month:
 Personal requests (people named by initial, health details) stay in print only. Give a general prompt for those days in the month file's `WEB_OVERRIDES`.
 
 The block uses the site's Poppins if it is set in Site Styles, or a system font otherwise. It makes no outside requests and sets no cookies.
+
+## Email to supporters (Mailchimp)
+
+`scripts/build_email.py` builds the monthly email from the same month file:
+
+```
+python scripts/build_email.py january_2027.py out/
+```
+
+It writes `out/email/<month>-<year>-email.html`. Set the month's `EMAIL_SUBJECT`, `EMAIL_PREVIEW`, `EMAIL_OPENING` and `EMAIL_HIGHLIGHTS` in the month file first. The highlighted days turn yellow in the "Pick a day" calendar, and every date links to that day on the web page. Keep personal requests out of the highlights, because emails get forwarded.
+
+In Mailchimp, create a campaign with a "Code your own" template and paste the file in. The greeting uses `*|FNAME|*` with "Dear friend" as the fallback. Send a test to Gmail and Outlook before the real send. The date links only work once that month's block is live on the web page, so send the email on or after the 1st.
