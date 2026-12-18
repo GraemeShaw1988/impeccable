@@ -30,7 +30,7 @@ HANG = 9.0                   # day-number gutter (mm)
 PT = E.PT
 D = E.D
 P = {
-    "Diary Kicker": dict(fs="SemiBold", size=9, lead=11, color="PFS Yellow", caps=True, track=300, hyph=False),
+    "Diary Kicker": dict(fs="SemiBold", size=12, lead=14, color="PFS Yellow", caps=False, track=0, hyph=False),
     "Diary Title": dict(fs="Bold", size=42, lead=42, color="Paper", track=-15, hyph=False),
     "Diary Intro": dict(fs="Light Italic", size=11.5, lead=15, color="PFS Navy", hyph=False),
     # one paragraph per day: number<TAB>WEEKDAY  prompt, hanging indent
@@ -39,7 +39,7 @@ P = {
     "Feature Quote": dict(fs="SemiBold Italic", size=12, lead=16, color="PFS Navy", hyph=False),
     "Quote Mark": dict(fs="Medium", size=60, lead=60, color="PFS Yellow", hyph=False),
     "Attribution": dict(fs="Medium", size=8.5, lead=11, color="PFS Navy", sb=4, hyph=False),
-    "Panel Label": dict(fs="SemiBold", size=7.5, lead=9, color="PFS Yellow", caps=True, track=120, sa=2.5, hyph=False),
+    "Panel Label": dict(fs="SemiBold", size=9, lead=11, color="PFS Yellow", caps=False, track=0, sa=2.5, hyph=False),
     "Panel Heading": dict(fs="Bold", size=15, lead=17, color="Paper", sa=3, hyph=False),
     "Panel Body": dict(fs="Regular", size=8.5, lead=11.5, color="Paper", sa=3, hyph=False),
     "Panel Link": dict(fs="SemiBold", size=8.5, lead=11.5, color="PFS Yellow", hyph=False),
@@ -52,7 +52,7 @@ P = {
 E.PSTYLES = {k: {**D, "rule": False, "keep": False, **v} for k, v in P.items()}
 E.CSTYLES = {
     "Day Number": dict(fs="Bold", size=15, color="PFS Navy"),
-    "Weekday": dict(fs="SemiBold", size=7, color="PFS Navy"),   # caps + tracking set below
+    "Weekday": dict(fs="SemiBold", size=9, color="PFS Navy"),
     "Light": dict(fs="Light"),
     "Yellow": dict(color="PFS Yellow"),
 }
@@ -76,9 +76,7 @@ class DiaryIDML(E.IDML):
         return a, p
 
     def styles(self):
-        xml = super().styles()
-        # Weekday: small caps label, tracked
-        return xml.replace('Name="Weekday" ', 'Name="Weekday" Capitalization="AllCaps" Tracking="90" ')
+        return super().styles()
 
     def margin(self):
         return (f'<MarginPreference ColumnCount="2" ColumnGutter="{GUT * PT:.3f}" Top="{M * PT:.3f}" Bottom="{M * PT:.3f}" '
@@ -106,7 +104,7 @@ def build_pages(month):
     p1 = [
         Box(-B, -B, E.PW + 2 * B, 38 + B, fill=navy, name="Header band"),
         Box(-B, 38, E.PW + 2 * B, 2.5, fill=yellow, name="Header rule"),
-        Text(M, 10.5, 120, 6, [("Diary Kicker", f"{mname} {month.YEAR}")], name="Month"),
+        Text(M, 10, 120, 7, [("Diary Kicker", f"{mname} {month.YEAR}")], name="Month"),
         Text(M, 17.5, 130, 17, [("Diary Title", "Prayer [[Light|Diary]]")], name="Title"),
         Img(150, 10, 48, 20, label="PFS logo\n(white, vector)", fill="None", stroke="Paper", sw=0.5),
         Text(M, 46, 186, 13, [("Diary Intro", month.INTRO)], name="Intro"),
@@ -162,7 +160,7 @@ def preview_html(pages, fonts_dir):
     for n, s in E.CSTYLES.items():
         css.append(f".c-{E.cls_(n)}{{{E.css_font({**D, **s}) if 'fs' in s else ''}"
                    f"{'font-size:%spt;' % s['size'] if 'size' in s else ''}{'color:%s;' % E.HEX[s['color']] if 'color' in s else ''}}}")
-    css.append(".c-Weekday{text-transform:uppercase;letter-spacing:0.09em}.c-Day_Number{line-height:0}")
+    css.append(".c-Day_Number{line-height:0}")
     css.append(f".hang{{width:{HANG}mm;text-indent:0}}")
 
     def para(ps, text):
