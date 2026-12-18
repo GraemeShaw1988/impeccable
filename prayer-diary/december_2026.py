@@ -50,3 +50,7 @@ VERSE_REF = "1 Thessalonians 5:16–18 (NIV)"
 
 PRAYERMATE_URL = "praynow4.org/\nprisonfellowshipscotland"
 CHARITY_LINE = "Scottish Charitable Incorporated Organisation, charity no. SC002222"
+
+# Live PDFs on the website
+PDF_URL = "https://www.pfscotland.org/s/Prayer-Diary-December-2026.pdf"
+LARGE_PRINT_URL = "https://www.pfscotland.org/s/December-2026-Large-Print.pdf"

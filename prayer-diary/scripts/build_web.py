@@ -93,8 +93,8 @@ HTML = """
     <div class="pd-panel pd-pm"><h3>Pray every day</h3><p>Get a daily reminder on your phone with PrayerMate.</p>
       <a class="pd-btn" href="%(pm)s" target="_blank" rel="noopener">Open PrayerMate</a></div>
     <div class="pd-panel pd-print"><h3>Prefer paper?</h3><p>Print this month&rsquo;s diary or share it with your church.</p>
-      <div class="pd-dl"><a class="pd-btn pd-solid" href="%(pdf)s" target="_blank" rel="noopener">Download the diary (PDF)</a>
-      <a class="pd-btn pd-ghost" href="%(large)s" target="_blank" rel="noopener">Large print version (PDF)</a></div></div>
+      <div class="pd-dl"><a class="pd-btn pd-solid" id="pd-pdf" href="%(pdf)s" target="_blank" rel="noopener">Download the diary (PDF)</a>
+      <a class="pd-btn pd-ghost" id="pd-large" href="%(large)s" target="_blank" rel="noopener">Large print version (PDF)</a></div></div>
   </div>
   <blockquote><p id="pd-verse"></p><cite id="pd-ref"></cite></blockquote>
 %(archive)s
@@ -103,10 +103,17 @@ HTML = """
 
 JS = r"""
 (function () {
-  var D = __DATA__;
+  // Every month in the block; the page shows the one that contains today's date,
+  // so a block pasted before the 1st switches over by itself at midnight.
+  var M = __DATA__;
   var root = document.getElementById('pfs-pd'); if (!root) return;
   var $ = function (id) { return document.getElementById(id); };
-  var now = new Date(), inMonth = now.getFullYear() === D.year && now.getMonth() + 1 === D.month;
+  var now = new Date(), key = function (m) { return m.year * 12 + m.month; }, nk = now.getFullYear() * 12 + now.getMonth() + 1;
+  var D = M.filter(function (m) { return key(m) === nk; })[0]
+       || (nk < key(M[0]) ? M[0] : M[M.length - 1]);
+  $('pd-pdf').href = D.pdf; $('pd-large').href = D.large;
+  root.querySelectorAll('.pd-arch li[data-ym]').forEach(function (li) { if (+li.dataset.ym === key(D)) li.hidden = true; });
+  var inMonth = now.getFullYear() === D.year && now.getMonth() + 1 === D.month;
   var today = inMonth ? now.getDate() : null;
   var fromHash = parseInt((location.hash.match(/^#day-(\d+)$/) || [])[1], 10);
   var cur = fromHash >= 1 && fromHash <= D.days.length ? fromHash : (today || 1);
@@ -167,40 +174,57 @@ def archive_html(past):
                 links += f' <a href="{html.escape(a["large"])}" target="_blank" rel="noopener">Large print<span class="pd-sr"> for {mn} {year}</span></a>'
             else:
                 links += "<i></i>"
-            out.append(f"<li><span>{mn}</span>{links}</li>")
+            out.append(f'<li data-ym="{year * 12 + a["month"]}"><span>{mn}</span>{links}</li>')
         out.append("</ul>")
     return "".join(out) + "</section>"
 
 
-def main():
-    spec_path, out = sys.argv[1], sys.argv[2]
-    s = importlib.util.spec_from_file_location("month", spec_path); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+def month_data(m):
     over = getattr(m, "WEB_OVERRIDES", {})
     days = [dict(day=d, weekday=calendar.day_name[calendar.weekday(m.YEAR, m.MONTH, d)], label=label, text=over.get(d, text))
             for d, label, text in m.DAYS]
-    data = dict(year=m.YEAR, month=m.MONTH, monthName=calendar.month_name[m.MONTH], days=days,
-                verse=m.VERSE, verseRef=m.VERSE_REF)
-    js = JS.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
-    pdf, large = getattr(m, "PDF_URL", "#"), getattr(m, "LARGE_PRINT_URL", "#")
+    return dict(year=m.YEAR, month=m.MONTH, monthName=calendar.month_name[m.MONTH], days=days,
+                verse=m.VERSE, verseRef=m.VERSE_REF, pdf=getattr(m, "PDF_URL", "#"), large=getattr(m, "LARGE_PRINT_URL", "#"),
+                overrides=sorted(over))
+
+
+def main():
+    """build_web.py <month file> [<next month file> ...] <out dir>
+
+    Give more than one month to hand over by itself: the block shows whichever
+    month contains the visitor's date, so it can be pasted in before the 1st.
+    """
+    *specs, out = sys.argv[1:]
+    ms = []
+    for sp in specs:
+        s = importlib.util.spec_from_file_location("month", sp); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+        ms.append(month_data(m))
+    ms.sort(key=lambda d: (d["year"], d["month"]))
+    last = ms[-1]
+    js = JS.replace("__DATA__", json.dumps(ms, ensure_ascii=False).replace("</", "<\\/"))
     arch = json.load(open(ARCHIVE)) if os.path.exists(ARCHIVE) else []
-    arch = [a for a in arch if (a["year"], a["month"]) != (m.YEAR, m.MONTH)]
-    past = sorted(arch, key=lambda a: (a["year"], a["month"]), reverse=True)
-    # this month joins the archive, so next month's block lists it automatically
-    json.dump(sorted(arch + [dict(year=m.YEAR, month=m.MONTH, pdf=pdf, large=large)], key=lambda a: (a["year"], a["month"]), reverse=True),
-              open(ARCHIVE, "w"), indent=2)
-    block = (f"<!-- PFS prayer diary, {data['monthName']} {m.YEAR}. Paste this whole block into a Squarespace Code Block. -->\n"
-             f"<style>{CSS}</style>\n{HTML % dict(pm=PRAYERMATE_URL, pdf=pdf, large=large, archive=archive_html(past))}\n<script>{js}</script>\n")
+    built = {(d["year"], d["month"]) for d in ms}
+    arch = [a for a in arch if (a["year"], a["month"]) not in built]
+    arch += [dict(year=d["year"], month=d["month"], pdf=d["pdf"], large=d["large"]) for d in ms]
+    arch.sort(key=lambda a: (a["year"], a["month"]), reverse=True)
+    json.dump(arch, open(ARCHIVE, "w"), indent=2)
+    # every month before the newest is listed; the one on screen is hidden by the script
+    past = [a for a in arch if (a["year"], a["month"]) < (last["year"], last["month"])]
+    names = " and ".join(f"{d['monthName']} {d['year']}" for d in ms)
+    block = (f"<!-- PFS prayer diary, {names}. Paste this whole block into a Squarespace Code Block. -->\n"
+             f"<style>{CSS}</style>\n{HTML % dict(pm=PRAYERMATE_URL, pdf=last['pdf'], large=last['large'], archive=archive_html(past))}\n<script>{js}</script>\n")
     wd = os.path.join(out, "web"); os.makedirs(wd, exist_ok=True)
-    slug = f"{data['monthName'].lower()}-{m.YEAR}"
+    slug = f"{last['monthName'].lower()}-{last['year']}"
     open(os.path.join(wd, f"{slug}-squarespace.html"), "w").write(block)
     fonts = "".join(f"@font-face{{font-family:Poppins;font-weight:{w};font-style:{st};src:url('../../fonts/poppins-latin-{w}-{st}.woff2')}}"
                     for w in (300, 400, 500, 600, 700) for st in ("normal", "italic"))
     page = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            f"<title>Prayer diary · {data['monthName']} {m.YEAR} (preview)</title><style>{fonts}body{{margin:0;padding:48px 20px;background:#FAFAF7}}</style>"
+            f"<title>Prayer diary · {last['monthName']} {last['year']} (preview)</title><style>{fonts}body{{margin:0;padding:48px 20px;background:#FAFAF7}}</style>"
             f"</head><body>{block}</body></html>")
     open(os.path.join(wd, f"{slug}-preview.html"), "w").write(page)
-    print("Written:", os.path.join(wd, f"{slug}-squarespace.html"), f"({len(block) // 1024} KB)")
-    print("Web overrides used for days:", sorted(over) or "none")
+    print("Written:", os.path.join(wd, f"{slug}-squarespace.html"), f"({len(block) // 1024} KB), months:", names)
+    for d in ms:
+        print(f"  {d['monthName']}: web overrides for days {d['overrides'] or 'none'}")
 
 
 if __name__ == "__main__":

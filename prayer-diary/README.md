@@ -51,8 +51,10 @@ It writes `out/PFS_Prayer_Diary_<Month>_<Year>_Large_Print.idml` and a preview P
 `scripts/build_web.py` turns the same month file into the Code Block for the monthly prayer diary page:
 
 ```
-python scripts/build_web.py january_2027.py out/
+python scripts/build_web.py december_2026.py january_2027.py out/
 ```
+
+Give it the current month and the next one. The block holds both and shows whichever month contains the visitor's date, using the clock on their own device. That means you can paste next month's block in any time during the current month, and the page switches over by itself at midnight on the 1st. Squarespace can't schedule a page change, so this is how the page updates while nobody is in the office. A `#day-7` link opens day 7 of whichever month is showing.
 
 It writes `out/web/<month>-<year>-squarespace.html`. The block shows today's prayer, previous and next day, the whole month, download buttons for both PDFs, the month's verse and the previous prayer diaries.
 
@@ -60,7 +62,7 @@ Each month:
 
 1. Export both PDFs from Affinity and name them exactly as in the month file's `PDF_URL` and `LARGE_PRINT_URL`, for example `Prayer-Diary-February-2027.pdf` and `Prayer-Diary-February-2027-Large-Print.pdf`.
 2. Upload both to Squarespace as file links. Squarespace serves them from `pfscotland.org/s/<file name>`.
-3. Rebuild the block, then replace the Code Block's contents on the page.
+3. Rebuild the block with this month and next month, then replace the Code Block's contents on the page. Do this any time before the 1st.
 
 ### Previous prayer diaries
 
