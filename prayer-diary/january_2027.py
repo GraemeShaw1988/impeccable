@@ -44,6 +44,12 @@ DAYS = [
     (31, "", "As January ends, give thanks for everyone who prays with us. Pray that people in prison and their families would know, through this month and beyond, that they are loved and remembered."),
 ]
 
+# The public web version uses these prompts instead, so personal requests stay in print only.
+WEB_OVERRIDES = {
+    16: "Pray for people in prison working to overcome drug and alcohol addiction. Ask that recovery groups and health teams would be well supported, and that each person would find strength for each day.",
+    29: "Give thanks for answered prayer and every encouragement over the past year. Pray that the stories of changed lives would strengthen the faith of everyone involved in this work.",
+}
+
 VERSE = "Because of the Lord’s great love we are not consumed, for his compassions never fail. They are new every morning; great is your faithfulness."
 VERSE_REF = "Lamentations 3:22–23 (NIV)"
 

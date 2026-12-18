@@ -35,3 +35,21 @@ Or send the new month's prompts to Claude and it will rebuild the IDML with the 
 ## Exporting for print
 
 File > Export > PDF, preset PDF/X-1a:2003, with bleed and crop marks on and "Overprint black" ticked. Check with your printer which colour profile they want.
+
+## Web version (Squarespace)
+
+`scripts/build_web.py` turns the same month file into an interactive "Pray today" block:
+
+```
+python scripts/build_web.py january_2027.py out/
+```
+
+It writes `out/web/january-2027-squarespace.html`. To use it:
+
+1. Upload the printable PDF to Squarespace (as a file link) and copy its URL into `PDF_URL` at the top of `build_web.py`, then rebuild.
+2. On the prayer page, add a **Code Block**, set it to HTML, and paste the whole file in.
+3. Each month, rebuild and replace the Code Block's contents.
+
+The block uses the site's Poppins if it is set in Site Styles, or a system font otherwise. It makes no outside requests and sets no cookies.
+
+Personal requests (people named by initial, health details) stay in print only: give a general prompt for those days in the month file's `WEB_OVERRIDES`.

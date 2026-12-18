@@ -1,0 +1,169 @@
+"""Build the interactive "Pray today" web version of a month's prayer diary.
+
+Writes two files into out/web/:
+  <month>-squarespace.html   paste the whole file into a Squarespace Code Block
+  <month>-preview.html       the same block on a plain page, for checking
+
+Personal requests are replaced by the month file's WEB_OVERRIDES (day -> prompt),
+so they stay in print only.
+
+Usage:  python scripts/build_web.py january_2027.py out/
+"""
+import calendar, importlib.util, json, os, sys
+
+PDF_URL = "#"   # replace with the link to the printable PDF once it is uploaded
+PRAYERMATE_URL = "https://praynow4.org/prisonfellowshipscotland"
+
+CSS = """
+#pfs-pd{--navy:#0E497C;--yellow:#F9C438;--pale:#E9EEF6;--ink:#1F2428;--muted:#5B6470;
+  font-family:Poppins,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);max-width:680px;margin:0 auto;line-height:1.6}
+#pfs-pd *{box-sizing:border-box}
+#pfs-pd [hidden]{display:none!important}
+#pfs-pd .pd-month{font-weight:600;color:var(--navy);font-size:15px;margin:0 0 14px}
+#pfs-pd .pd-card{background:#fff;border:1px solid var(--pale);border-top:6px solid var(--yellow);border-radius:14px;padding:30px 32px 28px;box-shadow:0 1px 2px rgba(14,73,124,.06)}
+#pfs-pd .pd-date{display:flex;align-items:baseline;gap:14px;margin:0}
+#pfs-pd .pd-num{font-weight:700;font-size:56px;line-height:1;color:var(--navy);letter-spacing:-.02em}
+#pfs-pd .pd-day{font-weight:700;font-size:28px;color:var(--navy);line-height:1.25;letter-spacing:-.01em}
+#pfs-pd .pd-label{display:block;font-weight:500;font-size:16px;color:var(--muted);letter-spacing:0;margin-top:2px}
+#pfs-pd .pd-today{display:inline-block;margin:0 0 12px;font-size:13px;font-weight:600;color:var(--navy);background:var(--pale);border-radius:99px;padding:3px 12px}
+#pfs-pd .pd-text{font-size:20px;font-weight:400;line-height:1.65;margin:20px 0 0}
+#pfs-pd .pd-nav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+#pfs-pd button,#pfs-pd .pd-btn{font:inherit;font-size:15px;font-weight:600;cursor:pointer;border-radius:99px;padding:10px 20px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#pfs-pd .pd-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+#pfs-pd .pd-ghost:hover{background:var(--pale)}
+#pfs-pd .pd-ghost[disabled]{opacity:.35;cursor:default;background:#fff}
+#pfs-pd .pd-solid{background:var(--navy);color:#fff;border:1.5px solid var(--navy)}
+#pfs-pd .pd-solid:hover{background:#0a3a63}
+#pfs-pd button:focus-visible,#pfs-pd a:focus-visible,#pfs-pd summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#pfs-pd .pd-note{font-size:14px;color:var(--muted);margin:10px 0 0}
+#pfs-pd details{margin:28px 0 0;border-top:1px solid var(--pale);padding-top:18px}
+#pfs-pd summary{cursor:pointer;font-weight:600;color:var(--navy);font-size:16px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+#pfs-pd summary::-webkit-details-marker{display:none}
+#pfs-pd summary::after{content:"+";font-size:24px;font-weight:400;line-height:1}
+#pfs-pd details[open] summary::after{content:"\\2212"}
+#pfs-pd ol{list-style:none;margin:14px 0 0;padding:0}
+#pfs-pd li{border-top:1px solid var(--pale)}
+#pfs-pd li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px 1fr;gap:8px;width:100%;padding:14px 8px;cursor:pointer;border-radius:8px;font-size:15px;line-height:1.55}
+#pfs-pd li button:hover{background:#F6F8FB}
+#pfs-pd li button[aria-current="true"]{background:var(--pale)}
+#pfs-pd li .n{font-weight:700;color:var(--navy);font-size:20px;line-height:1.2}
+#pfs-pd li .w{font-weight:600;color:var(--navy)}
+#pfs-pd .pd-more{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:28px 0 0}
+#pfs-pd .pd-panel{border-radius:14px;padding:22px 24px}
+#pfs-pd .pd-panel h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+#pfs-pd .pd-panel p{margin:0 0 14px;font-size:15px}
+#pfs-pd .pd-pm{background:var(--navy);color:#fff}
+#pfs-pd .pd-pm h3{color:#fff}
+#pfs-pd .pd-pm .pd-btn{background:var(--yellow);color:var(--navy);border:0}
+#pfs-pd .pd-print{background:var(--pale)}
+#pfs-pd .pd-print h3{color:var(--navy)}
+#pfs-pd blockquote{margin:30px 0 0;padding:0 0 0 18px;border-left:4px solid var(--yellow)}
+#pfs-pd blockquote p{margin:0;font-style:italic;font-weight:500;color:var(--navy);font-size:18px;line-height:1.55}
+#pfs-pd blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--muted)}
+@media (max-width:560px){#pfs-pd .pd-card{padding:24px 20px}#pfs-pd .pd-text{font-size:18px}#pfs-pd .pd-day{font-size:24px}
+  #pfs-pd .pd-more{grid-template-columns:1fr}#pfs-pd .pd-nav button{flex:1 1 40%;justify-content:center}#pfs-pd #pd-jump{order:3;flex-basis:100%}}
+"""
+
+HTML = """
+<div id="pfs-pd" aria-label="Prayer diary">
+  <p class="pd-month" id="pd-month"></p>
+  <div class="pd-card" aria-live="polite">
+    <span class="pd-today" id="pd-today" hidden>Today</span>
+    <h2 class="pd-date"><span class="pd-day" id="pd-day"></span></h2>
+    <p class="pd-text" id="pd-text"></p>
+  </div>
+  <div class="pd-nav">
+    <button type="button" class="pd-ghost" id="pd-prev">&larr; Previous day</button>
+    <button type="button" class="pd-solid" id="pd-jump" hidden>Back to today</button>
+    <button type="button" class="pd-ghost" id="pd-next">Next day &rarr;</button>
+  </div>
+  <p class="pd-note" id="pd-note" hidden></p>
+  <details id="pd-all"><summary>See the whole month</summary><ol id="pd-list"></ol></details>
+  <div class="pd-more">
+    <div class="pd-panel pd-pm"><h3>Pray every day</h3><p>Get a daily reminder on your phone with PrayerMate.</p>
+      <a class="pd-btn" href="%(pm)s" target="_blank" rel="noopener">Open PrayerMate</a></div>
+    <div class="pd-panel pd-print"><h3>Prefer paper?</h3><p>Download this month&rsquo;s diary to print or share with your church.</p>
+      <a class="pd-btn pd-solid" href="%(pdf)s" download>Download the diary (PDF)</a></div>
+  </div>
+  <blockquote><p id="pd-verse"></p><cite id="pd-ref"></cite></blockquote>
+</div>
+"""
+
+JS = r"""
+(function () {
+  var D = __DATA__;
+  var root = document.getElementById('pfs-pd'); if (!root) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var now = new Date(), inMonth = now.getFullYear() === D.year && now.getMonth() + 1 === D.month;
+  var today = inMonth ? now.getDate() : null;
+  var fromHash = parseInt((location.hash.match(/^#day-(\d+)$/) || [])[1], 10);
+  var cur = fromHash >= 1 && fromHash <= D.days.length ? fromHash : (today || 1);
+  $('pd-month').textContent = 'Prayer diary \u00b7 ' + D.monthName + ' ' + D.year;
+  $('pd-verse').textContent = D.verse; $('pd-ref').textContent = D.verseRef;
+  if (!inMonth) {
+    var before = now < new Date(D.year, D.month - 1, 1);
+    $('pd-note').hidden = false;
+    $('pd-note').textContent = before ? 'This diary starts on 1 ' + D.monthName + '. Here is a look ahead.'
+                                      : 'This is the diary for ' + D.monthName + ' ' + D.year + '.';
+  }
+  var list = $('pd-list');
+  D.days.forEach(function (d) {
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.dataset.day = d.day;
+    b.innerHTML = '<span class="n"></span><span><span class="w"></span> <span class="t"></span></span>';
+    b.querySelector('.n').textContent = d.day;
+    b.querySelector('.w').textContent = d.weekday + (d.label ? ' \u00b7 ' + d.label : '');
+    b.querySelector('.t').textContent = d.text;
+    b.addEventListener('click', function () { show(d.day); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    li.appendChild(b); list.appendChild(li);
+  });
+  function show(n) {
+    cur = n; var d = D.days[n - 1];
+    $('pd-day').innerHTML = ''; $('pd-day').appendChild(document.createTextNode(d.weekday + ' ' + d.day + ' ' + D.monthName));
+    if (d.label) { var s = document.createElement('span'); s.className = 'pd-label'; s.textContent = d.label; $('pd-day').appendChild(s); }
+    $('pd-text').textContent = d.text;
+    $('pd-today').hidden = n !== today;
+    $('pd-jump').hidden = !today || n === today;
+    $('pd-prev').disabled = n === 1; $('pd-next').disabled = n === D.days.length;
+    list.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-current', String(+b.dataset.day === n)); });
+    if (history.replaceState) history.replaceState(null, '', '#day-' + n);
+  }
+  $('pd-prev').addEventListener('click', function () { if (cur > 1) show(cur - 1); });
+  $('pd-next').addEventListener('click', function () { if (cur < D.days.length) show(cur + 1); });
+  $('pd-jump').addEventListener('click', function () { show(today); });
+  root.addEventListener('keydown', function (e) {
+    if (e.target.closest('summary')) return;
+    if (e.key === 'ArrowLeft' && cur > 1) show(cur - 1);
+    if (e.key === 'ArrowRight' && cur < D.days.length) show(cur + 1);
+  });
+  show(cur);
+})();
+"""
+
+
+def main():
+    spec_path, out = sys.argv[1], sys.argv[2]
+    s = importlib.util.spec_from_file_location("month", spec_path); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+    over = getattr(m, "WEB_OVERRIDES", {})
+    days = [dict(day=d, weekday=calendar.day_name[calendar.weekday(m.YEAR, m.MONTH, d)], label=label, text=over.get(d, text))
+            for d, label, text in m.DAYS]
+    data = dict(year=m.YEAR, month=m.MONTH, monthName=calendar.month_name[m.MONTH], days=days,
+                verse=m.VERSE, verseRef=m.VERSE_REF)
+    js = JS.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+    block = (f"<!-- PFS prayer diary, {data['monthName']} {m.YEAR}. Paste this whole block into a Squarespace Code Block. -->\n"
+             f"<style>{CSS}</style>\n{HTML % dict(pm=PRAYERMATE_URL, pdf=PDF_URL)}\n<script>{js}</script>\n")
+    wd = os.path.join(out, "web"); os.makedirs(wd, exist_ok=True)
+    slug = f"{data['monthName'].lower()}-{m.YEAR}"
+    open(os.path.join(wd, f"{slug}-squarespace.html"), "w").write(block)
+    fonts = "".join(f"@font-face{{font-family:Poppins;font-weight:{w};font-style:{st};src:url('../../fonts/poppins-latin-{w}-{st}.woff2')}}"
+                    for w in (300, 400, 500, 600, 700) for st in ("normal", "italic"))
+    page = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            f"<title>Prayer diary · {data['monthName']} {m.YEAR} (preview)</title><style>{fonts}body{{margin:0;padding:48px 20px;background:#FAFAF7}}</style>"
+            f"</head><body>{block}</body></html>")
+    open(os.path.join(wd, f"{slug}-preview.html"), "w").write(page)
+    print("Written:", os.path.join(wd, f"{slug}-squarespace.html"), f"({len(block) // 1024} KB)")
+    print("Web overrides used for days:", sorted(over) or "none")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,124 @@
+<!-- PFS prayer diary, January 2027. Paste this whole block into a Squarespace Code Block. -->
+<style>
+#pfs-pd{--navy:#0E497C;--yellow:#F9C438;--pale:#E9EEF6;--ink:#1F2428;--muted:#5B6470;
+  font-family:Poppins,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);max-width:680px;margin:0 auto;line-height:1.6}
+#pfs-pd *{box-sizing:border-box}
+#pfs-pd [hidden]{display:none!important}
+#pfs-pd .pd-month{font-weight:600;color:var(--navy);font-size:15px;margin:0 0 14px}
+#pfs-pd .pd-card{background:#fff;border:1px solid var(--pale);border-top:6px solid var(--yellow);border-radius:14px;padding:30px 32px 28px;box-shadow:0 1px 2px rgba(14,73,124,.06)}
+#pfs-pd .pd-date{display:flex;align-items:baseline;gap:14px;margin:0}
+#pfs-pd .pd-num{font-weight:700;font-size:56px;line-height:1;color:var(--navy);letter-spacing:-.02em}
+#pfs-pd .pd-day{font-weight:700;font-size:28px;color:var(--navy);line-height:1.25;letter-spacing:-.01em}
+#pfs-pd .pd-label{display:block;font-weight:500;font-size:16px;color:var(--muted);letter-spacing:0;margin-top:2px}
+#pfs-pd .pd-today{display:inline-block;margin:0 0 12px;font-size:13px;font-weight:600;color:var(--navy);background:var(--pale);border-radius:99px;padding:3px 12px}
+#pfs-pd .pd-text{font-size:20px;font-weight:400;line-height:1.65;margin:20px 0 0}
+#pfs-pd .pd-nav{display:flex;justify-content:space-between;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+#pfs-pd button,#pfs-pd .pd-btn{font:inherit;font-size:15px;font-weight:600;cursor:pointer;border-radius:99px;padding:10px 20px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+#pfs-pd .pd-ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+#pfs-pd .pd-ghost:hover{background:var(--pale)}
+#pfs-pd .pd-ghost[disabled]{opacity:.35;cursor:default;background:#fff}
+#pfs-pd .pd-solid{background:var(--navy);color:#fff;border:1.5px solid var(--navy)}
+#pfs-pd .pd-solid:hover{background:#0a3a63}
+#pfs-pd button:focus-visible,#pfs-pd a:focus-visible,#pfs-pd summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#pfs-pd .pd-note{font-size:14px;color:var(--muted);margin:10px 0 0}
+#pfs-pd details{margin:28px 0 0;border-top:1px solid var(--pale);padding-top:18px}
+#pfs-pd summary{cursor:pointer;font-weight:600;color:var(--navy);font-size:16px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+#pfs-pd summary::-webkit-details-marker{display:none}
+#pfs-pd summary::after{content:"+";font-size:24px;font-weight:400;line-height:1}
+#pfs-pd details[open] summary::after{content:"\2212"}
+#pfs-pd ol{list-style:none;margin:14px 0 0;padding:0}
+#pfs-pd li{border-top:1px solid var(--pale)}
+#pfs-pd li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px 1fr;gap:8px;width:100%;padding:14px 8px;cursor:pointer;border-radius:8px;font-size:15px;line-height:1.55}
+#pfs-pd li button:hover{background:#F6F8FB}
+#pfs-pd li button[aria-current="true"]{background:var(--pale)}
+#pfs-pd li .n{font-weight:700;color:var(--navy);font-size:20px;line-height:1.2}
+#pfs-pd li .w{font-weight:600;color:var(--navy)}
+#pfs-pd .pd-more{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:28px 0 0}
+#pfs-pd .pd-panel{border-radius:14px;padding:22px 24px}
+#pfs-pd .pd-panel h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+#pfs-pd .pd-panel p{margin:0 0 14px;font-size:15px}
+#pfs-pd .pd-pm{background:var(--navy);color:#fff}
+#pfs-pd .pd-pm h3{color:#fff}
+#pfs-pd .pd-pm .pd-btn{background:var(--yellow);color:var(--navy);border:0}
+#pfs-pd .pd-print{background:var(--pale)}
+#pfs-pd .pd-print h3{color:var(--navy)}
+#pfs-pd blockquote{margin:30px 0 0;padding:0 0 0 18px;border-left:4px solid var(--yellow)}
+#pfs-pd blockquote p{margin:0;font-style:italic;font-weight:500;color:var(--navy);font-size:18px;line-height:1.55}
+#pfs-pd blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--muted)}
+@media (max-width:560px){#pfs-pd .pd-card{padding:24px 20px}#pfs-pd .pd-text{font-size:18px}#pfs-pd .pd-day{font-size:24px}
+  #pfs-pd .pd-more{grid-template-columns:1fr}#pfs-pd .pd-nav button{flex:1 1 40%;justify-content:center}#pfs-pd #pd-jump{order:3;flex-basis:100%}}
+</style>
+
+<div id="pfs-pd" aria-label="Prayer diary">
+  <p class="pd-month" id="pd-month"></p>
+  <div class="pd-card" aria-live="polite">
+    <span class="pd-today" id="pd-today" hidden>Today</span>
+    <h2 class="pd-date"><span class="pd-day" id="pd-day"></span></h2>
+    <p class="pd-text" id="pd-text"></p>
+  </div>
+  <div class="pd-nav">
+    <button type="button" class="pd-ghost" id="pd-prev">&larr; Previous day</button>
+    <button type="button" class="pd-solid" id="pd-jump" hidden>Back to today</button>
+    <button type="button" class="pd-ghost" id="pd-next">Next day &rarr;</button>
+  </div>
+  <p class="pd-note" id="pd-note" hidden></p>
+  <details id="pd-all"><summary>See the whole month</summary><ol id="pd-list"></ol></details>
+  <div class="pd-more">
+    <div class="pd-panel pd-pm"><h3>Pray every day</h3><p>Get a daily reminder on your phone with PrayerMate.</p>
+      <a class="pd-btn" href="https://praynow4.org/prisonfellowshipscotland" target="_blank" rel="noopener">Open PrayerMate</a></div>
+    <div class="pd-panel pd-print"><h3>Prefer paper?</h3><p>Download this month&rsquo;s diary to print or share with your church.</p>
+      <a class="pd-btn pd-solid" href="#" download>Download the diary (PDF)</a></div>
+  </div>
+  <blockquote><p id="pd-verse"></p><cite id="pd-ref"></cite></blockquote>
+</div>
+
+<script>
+(function () {
+  var D = {"year": 2027, "month": 1, "monthName": "January", "days": [{"day": 1, "weekday": "Friday", "label": "New Year’s Day", "text": "As a new year begins, pray for men and women in prison and their families. Ask that 2027 would bring fresh opportunities, positive steps forward and a real sense that they are not forgotten."}, {"day": 2, "weekday": "Saturday", "label": "", "text": "Pray for chaplaincy teams as they return to their usual routines after the festive period. Pray especially for the chaplaincy team as it starts to plan ahead for Jill moving into her new post in the coming months."}, {"day": 3, "weekday": "Sunday", "label": "", "text": "Pray for everyone gathering for worship in prisons across Scotland today. Ask that people would feel welcome, hear God speak to them and know His presence with them through the week."}, {"day": 4, "weekday": "Monday", "label": "", "text": "Pray for people who left prison over Christmas and New Year. Ask that they would find safe accommodation, steady support in the community and the courage to keep taking the next step."}, {"day": 5, "weekday": "Tuesday", "label": "", "text": "Pray for children going back to school with a parent in prison. Ask that teachers and friends would be kind, and that families would find good ways to stay close."}, {"day": 6, "weekday": "Wednesday", "label": "Epiphany", "text": "As the wise men followed the star to Jesus, pray for people in prison who are searching for faith. Pray also for today’s meeting with a church about the work of Prison Fellowship Scotland, that it would be encouraging and fruitful."}, {"day": 7, "weekday": "Thursday", "label": "", "text": "Pray for the Alpha course beginning today at HMP Kilmarnock. Ask that those taking part would feel welcome as they explore faith together. Pray too for today’s Zoom meeting with coordinators from each establishment about statistics."}, {"day": 8, "weekday": "Friday", "label": "", "text": "January can be a hard month. Pray for people in prison who are feeling low, anxious or alone. Ask that they would receive the right support and know they are valued."}, {"day": 9, "weekday": "Saturday", "label": "", "text": "Pray for the information session at Home Church today. Ask that those who come would hear about the work of Prison Fellowship Scotland and think about how they might pray or get involved."}, {"day": 10, "weekday": "Sunday", "label": "", "text": "Pray for churches across Scotland that pray for people affected by imprisonment. Ask that their prayers and practical support would continue to make a difference this year."}, {"day": 11, "weekday": "Monday", "label": "", "text": "Pray for Tracey as she attends a Trauma Healing course from today until 14 January. Ask that it would equip her to support people carrying deep hurt, and that God would refresh her too."}, {"day": 12, "weekday": "Tuesday", "label": "", "text": "Pray for victims of crime and for communities affected by harm. Ask that they would receive the support they need and find healing, safety and peace in their own time."}, {"day": 13, "weekday": "Wednesday", "label": "", "text": "Pray for people held on remand and waiting for their case to be heard. Ask for patience, peace and practical help for them and their families during a time of uncertainty."}, {"day": 14, "weekday": "Thursday", "label": "", "text": "Pray for prison officers and NHS staff working in prisons, where many teams are short of staff. Ask that posts would be filled, that those covering gaps would be supported, and that people in prison would receive the care they need."}, {"day": 15, "weekday": "Friday", "label": "", "text": "Give thanks for every child who received an Angel Tree gift at Christmas and for everyone who gave so generously. Pray that families would continue to feel remembered through the year."}, {"day": 16, "weekday": "Saturday", "label": "", "text": "Pray for people in prison working to overcome drug and alcohol addiction. Ask that recovery groups and health teams would be well supported, and that each person would find strength for each day."}, {"day": 17, "weekday": "Sunday", "label": "", "text": "Pray for local Prison Fellowship groups meeting in churches across Scotland. Ask that God would guide their plans for the year and bring new people to join them in prayer."}, {"day": 18, "weekday": "Monday", "label": "Week of Prayer for Christian Unity", "text": "Pray for Christians of every tradition who serve in Scotland’s prisons. Give thanks for chaplains, volunteers and churches working together, and ask that this unity would be a witness to God’s love."}, {"day": 19, "weekday": "Tuesday", "label": "", "text": "Pray for today’s meeting with a church about the work of Prison Fellowship Scotland. Ask that the conversation would be open and encouraging, and that God would show the church how it could support people affected by imprisonment."}, {"day": 20, "weekday": "Wednesday", "label": "", "text": "Pray for older people in prison, who often find prison life much harder than younger people do. Ask that they would receive good care, companionship and the practical help they need."}, {"day": 21, "weekday": "Thursday", "label": "", "text": "Pray for the men’s fellowship group meeting at HMP Greenock today. Ask that those who come would find friendship and encouragement, and grow in faith as they share and pray together."}, {"day": 22, "weekday": "Friday", "label": "", "text": "Pray for the Prison Fellowship Scotland team planning day today. Ask God for wisdom, unity and clear direction as the team looks ahead to the year and the people it serves."}, {"day": 23, "weekday": "Saturday", "label": "", "text": "Pray for people serving long sentences. Ask that they would find purpose in each day, keep meaningful contact with the people they love and know that God has not forgotten them."}, {"day": 24, "weekday": "Sunday", "label": "", "text": "Pray for parents in prison and their children. Ask that visits, video calls and letters would help family relationships grow stronger, even across distance and difficulty."}, {"day": 25, "weekday": "Monday", "label": "", "text": "Pray for Tracey as she meets with the Bible Society today about the work of Prison Fellowship Scotland. Ask that the conversation would be fruitful and that God would guide whatever comes from it."}, {"day": 26, "weekday": "Tuesday", "label": "", "text": "Pray for the fellowship groups meeting at HMP Barlinnie today. Give thanks for everyone who makes these groups possible, and ask that all who take part would know God’s presence and grow in faith."}, {"day": 27, "weekday": "Wednesday", "label": "Holocaust Memorial Day", "text": "Remember the millions who were murdered in the Holocaust and in later genocides. Pray against hatred and prejudice in every form, and that every person, including people in prison, would be treated with dignity."}, {"day": 28, "weekday": "Thursday", "label": "", "text": "Pray for people preparing for release. Ask that throughcare, housing and employment support would be in place, and that churches would welcome them warmly."}, {"day": 29, "weekday": "Friday", "label": "", "text": "Give thanks for answered prayer and every encouragement over the past year. Pray that the stories of changed lives would strengthen the faith of everyone involved in this work."}, {"day": 30, "weekday": "Saturday", "label": "", "text": "Continue to pray for the building of the new prison. Ask that it would be fit for purpose: a place where people are treated with dignity and given real opportunities to change."}, {"day": 31, "weekday": "Sunday", "label": "", "text": "As January ends, give thanks for everyone who prays with us. Pray that people in prison and their families would know, through this month and beyond, that they are loved and remembered."}], "verse": "Because of the Lord’s great love we are not consumed, for his compassions never fail. They are new every morning; great is your faithfulness.", "verseRef": "Lamentations 3:22–23 (NIV)"};
+  var root = document.getElementById('pfs-pd'); if (!root) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var now = new Date(), inMonth = now.getFullYear() === D.year && now.getMonth() + 1 === D.month;
+  var today = inMonth ? now.getDate() : null;
+  var fromHash = parseInt((location.hash.match(/^#day-(\d+)$/) || [])[1], 10);
+  var cur = fromHash >= 1 && fromHash <= D.days.length ? fromHash : (today || 1);
+  $('pd-month').textContent = 'Prayer diary \u00b7 ' + D.monthName + ' ' + D.year;
+  $('pd-verse').textContent = D.verse; $('pd-ref').textContent = D.verseRef;
+  if (!inMonth) {
+    var before = now < new Date(D.year, D.month - 1, 1);
+    $('pd-note').hidden = false;
+    $('pd-note').textContent = before ? 'This diary starts on 1 ' + D.monthName + '. Here is a look ahead.'
+                                      : 'This is the diary for ' + D.monthName + ' ' + D.year + '.';
+  }
+  var list = $('pd-list');
+  D.days.forEach(function (d) {
+    var li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.dataset.day = d.day;
+    b.innerHTML = '<span class="n"></span><span><span class="w"></span> <span class="t"></span></span>';
+    b.querySelector('.n').textContent = d.day;
+    b.querySelector('.w').textContent = d.weekday + (d.label ? ' \u00b7 ' + d.label : '');
+    b.querySelector('.t').textContent = d.text;
+    b.addEventListener('click', function () { show(d.day); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    li.appendChild(b); list.appendChild(li);
+  });
+  function show(n) {
+    cur = n; var d = D.days[n - 1];
+    $('pd-day').innerHTML = ''; $('pd-day').appendChild(document.createTextNode(d.weekday + ' ' + d.day + ' ' + D.monthName));
+    if (d.label) { var s = document.createElement('span'); s.className = 'pd-label'; s.textContent = d.label; $('pd-day').appendChild(s); }
+    $('pd-text').textContent = d.text;
+    $('pd-today').hidden = n !== today;
+    $('pd-jump').hidden = !today || n === today;
+    $('pd-prev').disabled = n === 1; $('pd-next').disabled = n === D.days.length;
+    list.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-current', String(+b.dataset.day === n)); });
+    if (history.replaceState) history.replaceState(null, '', '#day-' + n);
+  }
+  $('pd-prev').addEventListener('click', function () { if (cur > 1) show(cur - 1); });
+  $('pd-next').addEventListener('click', function () { if (cur < D.days.length) show(cur + 1); });
+  $('pd-jump').addEventListener('click', function () { show(today); });
+  root.addEventListener('keydown', function (e) {
+    if (e.target.closest('summary')) return;
+    if (e.key === 'ArrowLeft' && cur > 1) show(cur - 1);
+    if (e.key === 'ArrowRight' && cur < D.days.length) show(cur + 1);
+  });
+  show(cur);
+})();
+</script>
