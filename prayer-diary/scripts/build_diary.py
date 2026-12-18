@@ -65,8 +65,8 @@ class DiaryIDML(E.IDML):
     def style_attrs(s, full):
         a, p = E.IDML.style_attrs(s, full)
         if full and s.get("rule"):
-            a += (' RuleAbove="true" RuleAboveColor="Color/PFS Pale Blue" RuleAboveLineWeight="0.75"'
-                  ' RuleAboveOffset="14" RuleAboveWidth="ColumnWidth" RuleAboveType="StrokeStyle/$ID/Solid"')
+            a += (f' RuleAbove="true" RuleAboveColor="Color/PFS Pale Blue" RuleAboveLineWeight="0.75"'
+                  f' RuleAboveOffset="{s.get("rule_off", 14)}" RuleAboveWidth="ColumnWidth" RuleAboveType="StrokeStyle/$ID/Solid"')
         if full and s.get("keep"):
             a += ' KeepLinesTogether="true" KeepAllLinesTogether="true"'
         if full and s.get("li"):
@@ -153,7 +153,7 @@ def preview_html(pages, fonts_dir):
              f"text-align:{s['align']};margin-top:{s['sb']}pt;margin-bottom:{s['sa']}pt;letter-spacing:{s['track'] / 1000}em;"
              f"{'text-transform:uppercase;' if s['caps'] else ''}padding-left:{s['li']}pt;text-indent:{s['fi']}pt;")
         if s["rule"]:
-            c += "border-top:0.75pt solid #DCE3EF;padding-top:4.5pt;break-inside:avoid;"
+            c += f"border-top:0.75pt solid #DCE3EF;padding-top:{s.get('rule_pad', 4.5)}pt;break-inside:avoid;"
         css.append(c + "}")
         if s["rule"]:
             css.append(f".tf > .p-{E.cls_(n)}:first-child{{margin-top:0}}")
@@ -163,7 +163,8 @@ def preview_html(pages, fonts_dir):
     css.append(".c-Day_Number{line-height:0}")
     css.append(f".hang{{width:{HANG}mm;text-indent:0}}")
 
-    def para(ps, text):
+    def para(ps, text, page=1):
+        text = text.replace('{PAGE}', str(page))
         pre, _, rest = text.partition("\t") if "\t" in text else ("", "", text)
         def r(t):
             return "".join(f"<span class='c-{E.cls_(cs)}'>{html.escape(x)}</span>" if cs else html.escape(x) for cs, x in E.runs(t)).replace("\n", "<br>")
@@ -178,7 +179,7 @@ def preview_html(pages, fonts_dir):
             if isinstance(it, Text):
                 va = {"top": "", "center": "display:flex;flex-direction:column;justify-content:center;",
                       "bottom": "display:flex;flex-direction:column;justify-content:flex-end;"}[it.valign]
-                inner = "".join(para(ps, t) for ps, t in it.paras)
+                inner = "".join(para(ps, t, n) for ps, t in it.paras)
                 if it.valign != "top": inner = f"<div>{inner}</div>"
                 thr = f" data-thread='{it.thread}'" if it.thread else ""
                 out.append(f"<div class='it tf'{thr} data-name='{html.escape(it.name or '')}' style='{st}padding:{it.inset}mm;{va}'>{inner}</div>")
@@ -219,21 +220,30 @@ const [html, pdf, pngdir] = process.argv.slice(2);
 """
 
 
-def main():
-    spec_path, out = sys.argv[1], sys.argv[2]
+def load_month(spec_path):
     s = importlib.util.spec_from_file_location("month", spec_path); month = importlib.util.module_from_spec(s); s.loader.exec_module(month)
-    os.makedirs(os.path.join(out, "png"), exist_ok=True)
-    pages = build_pages(month)
-    DiaryIDML(pages, month.DOC_NAME).build(os.path.join(out, month.DOC_NAME + ".idml"))
-    hp = os.path.abspath(os.path.join(out, month.DOC_NAME + "_preview.html"))
+    return month
+
+
+def render(pages, out, name, png="png"):
+    """Write <name>.idml + preview html/pdf + png/page-N.png; return the fit report."""
+    os.makedirs(os.path.join(out, png), exist_ok=True)
+    DiaryIDML(pages, name).build(os.path.join(out, name + ".idml"))
+    hp = os.path.abspath(os.path.join(out, name + "_preview.html"))
     fonts = os.path.join(os.path.dirname(HERE), "fonts")
     open(hp, "w").write(preview_html(pages, "file://" + fonts))
     js = os.path.join(out, ".render.cjs"); open(js, "w").write(RENDER_JS)
-    r = subprocess.run(["node", js, hp, os.path.abspath(os.path.join(out, month.DOC_NAME + "_preview.pdf")),
-                        os.path.abspath(os.path.join(out, "png"))], capture_output=True, text=True)
+    r = subprocess.run(["node", js, hp, os.path.abspath(os.path.join(out, name + "_preview.pdf")),
+                        os.path.abspath(os.path.join(out, png))], capture_output=True, text=True)
     os.remove(js)
     if r.returncode: sys.exit(r.stderr)
-    res = json.loads(r.stdout.strip().splitlines()[-1])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def main():
+    spec_path, out = sys.argv[1], sys.argv[2]
+    month = load_month(spec_path)
+    res = render(build_pages(month), out, month.DOC_NAME)
     print("Written to", out)
     print("Days per column:", " | ".join(res["cols"]))
     print(f"Spare space at end of last column: {res['slackPx'] * 25.4 / 96:.1f} mm")

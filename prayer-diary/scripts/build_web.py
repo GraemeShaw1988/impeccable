@@ -9,9 +9,9 @@ so they stay in print only.
 
 Usage:  python scripts/build_web.py january_2027.py out/
 """
-import calendar, importlib.util, json, os, sys
+import calendar, html, importlib.util, json, os, sys
 
-PDF_URL = "#"   # replace with the link to the printable PDF once it is uploaded
+ARCHIVE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "archive.json")
 PRAYERMATE_URL = "https://praynow4.org/prisonfellowshipscotland"
 
 CSS = """
@@ -19,6 +19,7 @@ CSS = """
   font-family:Poppins,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);max-width:680px;margin:0 auto;line-height:1.6}
 #pfs-pd *{box-sizing:border-box}
 #pfs-pd [hidden]{display:none!important}
+#pfs-pd .pd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #pfs-pd .pd-month{font-weight:600;color:var(--navy);font-size:15px;margin:0 0 14px}
 #pfs-pd .pd-card{background:#fff;border:1px solid var(--pale);border-top:6px solid var(--yellow);border-radius:14px;padding:30px 32px 28px;box-shadow:0 1px 2px rgba(14,73,124,.06)}
 #pfs-pd .pd-date{display:flex;align-items:baseline;gap:14px;margin:0}
@@ -57,6 +58,15 @@ CSS = """
 #pfs-pd .pd-pm .pd-btn{background:var(--yellow);color:var(--navy);border:0}
 #pfs-pd .pd-print{background:var(--pale)}
 #pfs-pd .pd-print h3{color:var(--navy)}
+#pfs-pd .pd-dl{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+#pfs-pd .pd-arch{margin:40px 0 0;border-top:1px solid var(--pale);padding-top:22px}
+#pfs-pd .pd-arch h3{margin:0 0 4px;font-size:20px;font-weight:700;color:var(--navy)}
+#pfs-pd .pd-arch>p{margin:0 0 16px;font-size:15px;color:var(--muted)}
+#pfs-pd .pd-arch h4{margin:18px 0 6px;font-size:16px;font-weight:600;color:var(--navy)}
+#pfs-pd .pd-arch ul{list-style:none;margin:0;padding:0}
+#pfs-pd .pd-arch li{display:grid;grid-template-columns:minmax(0,1fr) auto 6.8em;align-items:center;gap:0 18px;padding:9px 0;border-top:1px solid var(--pale);font-size:16px}
+#pfs-pd .pd-arch li>span{font-weight:500}
+#pfs-pd .pd-arch li a{color:var(--navy);font-weight:600;text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
 #pfs-pd blockquote{margin:30px 0 0;padding:0 0 0 18px;border-left:4px solid var(--yellow)}
 #pfs-pd blockquote p{margin:0;font-style:italic;font-weight:500;color:var(--navy);font-size:18px;line-height:1.55}
 #pfs-pd blockquote cite{display:block;margin-top:6px;font-style:normal;font-size:14px;color:var(--muted)}
@@ -82,10 +92,12 @@ HTML = """
   <div class="pd-more">
     <div class="pd-panel pd-pm"><h3>Pray every day</h3><p>Get a daily reminder on your phone with PrayerMate.</p>
       <a class="pd-btn" href="%(pm)s" target="_blank" rel="noopener">Open PrayerMate</a></div>
-    <div class="pd-panel pd-print"><h3>Prefer paper?</h3><p>Download this month&rsquo;s diary to print or share with your church.</p>
-      <a class="pd-btn pd-solid" href="%(pdf)s" download>Download the diary (PDF)</a></div>
+    <div class="pd-panel pd-print"><h3>Prefer paper?</h3><p>Print this month&rsquo;s diary or share it with your church.</p>
+      <div class="pd-dl"><a class="pd-btn pd-solid" href="%(pdf)s" target="_blank" rel="noopener">Download the diary (PDF)</a>
+      <a class="pd-btn pd-ghost" href="%(large)s" target="_blank" rel="noopener">Large print version (PDF)</a></div></div>
   </div>
   <blockquote><p id="pd-verse"></p><cite id="pd-ref"></cite></blockquote>
+%(archive)s
 </div>
 """
 
@@ -141,6 +153,25 @@ JS = r"""
 """
 
 
+def archive_html(past):
+    if not past:
+        return ""
+    out = ['<section class="pd-arch" aria-labelledby="pd-arch-h"><h3 id="pd-arch-h">Previous prayer diaries</h3>'
+           '<p>Earlier months, to read again or catch up on.</p>']
+    for year in sorted({a["year"] for a in past}, reverse=True):
+        out.append(f"<h4>{year}</h4><ul>")
+        for a in (a for a in past if a["year"] == year):
+            mn = calendar.month_name[a["month"]]
+            links = f'<a href="{html.escape(a["pdf"])}" target="_blank" rel="noopener">Diary<span class="pd-sr"> for {mn} {year}</span></a>'
+            if a.get("large"):
+                links += f' <a href="{html.escape(a["large"])}" target="_blank" rel="noopener">Large print<span class="pd-sr"> for {mn} {year}</span></a>'
+            else:
+                links += "<i></i>"
+            out.append(f"<li><span>{mn}</span>{links}</li>")
+        out.append("</ul>")
+    return "".join(out) + "</section>"
+
+
 def main():
     spec_path, out = sys.argv[1], sys.argv[2]
     s = importlib.util.spec_from_file_location("month", spec_path); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
@@ -150,8 +181,15 @@ def main():
     data = dict(year=m.YEAR, month=m.MONTH, monthName=calendar.month_name[m.MONTH], days=days,
                 verse=m.VERSE, verseRef=m.VERSE_REF)
     js = JS.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
+    pdf, large = getattr(m, "PDF_URL", "#"), getattr(m, "LARGE_PRINT_URL", "#")
+    arch = json.load(open(ARCHIVE)) if os.path.exists(ARCHIVE) else []
+    arch = [a for a in arch if (a["year"], a["month"]) != (m.YEAR, m.MONTH)]
+    past = sorted(arch, key=lambda a: (a["year"], a["month"]), reverse=True)
+    # this month joins the archive, so next month's block lists it automatically
+    json.dump(sorted(arch + [dict(year=m.YEAR, month=m.MONTH, pdf=pdf, large=large)], key=lambda a: (a["year"], a["month"]), reverse=True),
+              open(ARCHIVE, "w"), indent=2)
     block = (f"<!-- PFS prayer diary, {data['monthName']} {m.YEAR}. Paste this whole block into a Squarespace Code Block. -->\n"
-             f"<style>{CSS}</style>\n{HTML % dict(pm=PRAYERMATE_URL, pdf=PDF_URL)}\n<script>{js}</script>\n")
+             f"<style>{CSS}</style>\n{HTML % dict(pm=PRAYERMATE_URL, pdf=pdf, large=large, archive=archive_html(past))}\n<script>{js}</script>\n")
     wd = os.path.join(out, "web"); os.makedirs(wd, exist_ok=True)
     slug = f"{data['monthName'].lower()}-{m.YEAR}"
     open(os.path.join(wd, f"{slug}-squarespace.html"), "w").write(block)

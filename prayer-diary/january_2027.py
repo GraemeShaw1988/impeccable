@@ -54,4 +54,8 @@ VERSE = "Because of the Lord’s great love we are not consumed, for his compass
 VERSE_REF = "Lamentations 3:22–23 (NIV)"
 
 PRAYERMATE_URL = "praynow4.org/\nprisonfellowshipscotland"
-CHARITY_LINE = "Prison Fellowship Scotland is a Scottish charity, no. [VERIFY SC number]"
+CHARITY_LINE = "Scottish Charitable Incorporated Organisation, charity no. SC002222"
+
+# Where the PDFs will live once uploaded to Squarespace (upload them with exactly these file names).
+PDF_URL = "https://www.pfscotland.org/s/Prayer-Diary-January-2027.pdf"
+LARGE_PRINT_URL = "https://www.pfscotland.org/s/Prayer-Diary-January-2027-Large-Print.pdf"

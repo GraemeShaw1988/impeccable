@@ -49,4 +49,4 @@ VERSE = "Rejoice always, pray continually, give thanks in all circumstances; for
 VERSE_REF = "1 Thessalonians 5:16–18 (NIV)"
 
 PRAYERMATE_URL = "praynow4.org/\nprisonfellowshipscotland"
-CHARITY_LINE = "Prison Fellowship Scotland is a Scottish charity, no. [VERIFY SC number]"
+CHARITY_LINE = "Scottish Charitable Incorporated Organisation, charity no. SC002222"

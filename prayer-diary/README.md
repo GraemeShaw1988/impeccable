@@ -36,20 +36,38 @@ Or send the new month's prompts to Claude and it will rebuild the IDML with the 
 
 File > Export > PDF, preset PDF/X-1a:2003, with bleed and crop marks on and "Overprint black" ticked. Check with your printer which colour profile they want.
 
-## Web version (Squarespace)
+## Large print version
 
-`scripts/build_web.py` turns the same month file into an interactive "Pray today" block:
+`scripts/build_large_print.py` makes an A4 large print edition from the same month file, following RNIB clear print guidance: Poppins Regular 16 pt, one column, no italics, no capitals, each day kept whole on a page.
+
+```
+python scripts/build_large_print.py january_2027.py out/
+```
+
+It writes `out/PFS_Prayer_Diary_<Month>_<Year>_Large_Print.idml` and a preview PDF, adding pages until nothing is overset. Open and export it in Affinity the same way as the standard diary.
+
+## Web page (pfscotland.org/monthly-prayer-diary)
+
+`scripts/build_web.py` turns the same month file into the Code Block for the monthly prayer diary page:
 
 ```
 python scripts/build_web.py january_2027.py out/
 ```
 
-It writes `out/web/january-2027-squarespace.html`. To use it:
+It writes `out/web/<month>-<year>-squarespace.html`. The block shows today's prayer, previous and next day, the whole month, download buttons for both PDFs, the month's verse and the previous prayer diaries.
 
-1. Upload the printable PDF to Squarespace (as a file link) and copy its URL into `PDF_URL` at the top of `build_web.py`, then rebuild.
-2. On the prayer page, add a **Code Block**, set it to HTML, and paste the whole file in.
-3. Each month, rebuild and replace the Code Block's contents.
+Each month:
+
+1. Export both PDFs from Affinity and name them exactly as in the month file's `PDF_URL` and `LARGE_PRINT_URL`, for example `Prayer-Diary-February-2027.pdf` and `Prayer-Diary-February-2027-Large-Print.pdf`.
+2. Upload both to Squarespace as file links. Squarespace serves them from `pfscotland.org/s/<file name>`.
+3. Rebuild the block, then replace the Code Block's contents on the page.
+
+### Previous prayer diaries
+
+`archive.json` lists past months and their PDF links. Each build adds the month it builds, so next month's page lists this month automatically. Old PDFs stay uploaded in Squarespace; never delete a month that is listed. To correct a link, edit `archive.json` and rebuild.
+
+### Privacy
+
+Personal requests (people named by initial, health details) stay in print only. Give a general prompt for those days in the month file's `WEB_OVERRIDES`.
 
 The block uses the site's Poppins if it is set in Site Styles, or a system font otherwise. It makes no outside requests and sets no cookies.
-
-Personal requests (people named by initial, health details) stay in print only: give a general prompt for those days in the month file's `WEB_OVERRIDES`.
