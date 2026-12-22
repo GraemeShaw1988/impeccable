@@ -12,4 +12,6 @@
 
 Issue names follow the date printed on each cover.
 
-The newsletter is called PFSHope. `web-pdfs/` holds the 2026 issues cut to the page edge for the website; upload them with these exact names. The page links to `/s/PFSHope-Autumn-Winter-2026.pdf` and `/s/PFSHope-Summer-2026.pdf`.
+The newsletter is called PFSHope. `web-pdfs/` holds the 2026 issues cut to the page edge. They are not uploaded yet, so the page links to the print PDFs already on the site (`PFS-Hope-AW26-Ready-Print-V2.pdf` and `PF-Newsletter-Summer-2026-HiRes.pdf`). To switch, upload them and change the two `url` lines and the size in `issues.json`.
+
+Squarespace fades headings in on scroll, so the block's CSS keeps them visible.

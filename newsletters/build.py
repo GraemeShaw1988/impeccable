@@ -10,6 +10,7 @@ CSS = """
 #pfs-nl h1,#pfs-nl h2,#pfs-nl h3,#pfs-nl p,#pfs-nl ol,#pfs-nl ul{margin:0;padding:0;font-family:inherit;letter-spacing:0;text-transform:none;text-align:left}
 #pfs-nl ol,#pfs-nl ul{list-style:none}
 #pfs-nl li{margin:0;padding:0}
+#pfs-nl h1,#pfs-nl h2,#pfs-nl h3,#pfs-nl p{opacity:1!important;transform:none!important;visibility:visible!important}
 #pfs-nl p,#pfs-nl .nl-sub,#pfs-nl .nl-pg{font-weight:400}
 #pfs-nl a{text-decoration:none;background:none}
 #pfs-nl h1{font-size:clamp(34px,4.6vw,52px);line-height:1.12;font-weight:700;color:var(--navy)}
