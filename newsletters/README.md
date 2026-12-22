@@ -11,3 +11,5 @@
 5. Run `python build.py` and replace the code in the Code Block.
 
 Issue names follow the date printed on each cover.
+
+The newsletter is called PFSHope. `web-pdfs/` holds the 2026 issues cut to the page edge for the website; upload them with these exact names. The page links to `/s/PFSHope-Autumn-Winter-2026.pdf` and `/s/PFSHope-Summer-2026.pdf`.

@@ -54,11 +54,11 @@ block = f"""<!-- PFS newsletters page. Built from newsletters/issues.json -->
 <style>{CSS}</style>
 <div id="pfs-nl">
 <h1>Newsletters</h1>
-<p class="nl-intro">Stories, prayers and news from the work of Prison Fellowship Scotland. Read the latest issue of Hope, or look back through earlier ones.</p>
+<p class="nl-intro">Stories, prayers and news from the work of Prison Fellowship Scotland. Read the latest issue of PFSHope, or look back through earlier ones.</p>
 <section class="nl-latest" aria-labelledby="nl-latest-h">
 <div class="nl-cover"><a href="{L["url"]}" {T}><img src="{img(L["cover"])}" alt="{e(L["alt"])}" width="720" height="1018"></a>
 <p class="nl-credit">{L["credit"]}</p></div>
-<div class="nl-inside"><h2 id="nl-latest-h">Hope, {e(L["title"])}</h2>
+<div class="nl-inside"><h2 id="nl-latest-h">PFSHope, {e(L["title"])}</h2>
 <div class="nl-actions"><a class="nl-btn" href="{L["url"]}" {T}>Read this issue</a><a class="nl-btn nl-line" href="{L["url"]}" download>Download (PDF, {L["size"]})</a></div>
 <h3>Inside this issue</h3>
 <ul class="nl-list">
