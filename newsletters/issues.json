@@ -1,0 +1,30 @@
+{
+  "latest": {
+    "title": "Autumn/Winter 2026",
+    "cover": "autumn-winter-2026",
+    "url": "/s/PFS-Hope-AW26-Ready-Print-V2.pdf",
+    "size": "7 MB",
+    "alt": "Cover of Hope, Autumn/Winter 2026: a grey and cream woollen cross with two small woollen cars on it",
+    "credit": "Cover art: <em>Positive Route at Crossroads</em>, HMP Castle Huntly. Commended in the Koestler Arts Awards.",
+    "contents": [
+      [2, "Look at the Birds", "Mark Sutherland on worry, and God’s care"],
+      [3, "The Most Wonderful Time of the Year?", "Angel Tree and families at Christmas"],
+      [4, "Made to Create", "A volunteer’s prayer"],
+      [5, "One Question, Five Answers", "What does mercy mean to you?"],
+      [6, "A Room Full of Hope", "Our Annual Gathering in Perth"],
+      [8, "A Season of Song", "Music and worship in prison"],
+      [9, "They Are Not Forgotten", "A chaplain’s view from HMP Kilmarnock"],
+      [10, "Behind the Prison Walls", "Six insights, each with a prayer"],
+      [11, "What’s Next for Sycamore Tree", "John Nonhebel looks ahead"]
+    ]
+  },
+  "previous": [
+    {"title": "Summer 2026", "cover": "summer-2026", "url": "/s/PF-Newsletter-Summer-2026-LoRes.pdf"},
+    {"title": "Autumn 2023", "cover": "autumn-2023", "url": "/s/A5PFSC2.PDF"},
+    {"title": "Summer 2023", "cover": "summer-2023", "url": "/s/A5-PFScotland-Newsletter-2023_Summer-digital-spreads.pdf"},
+    {"title": "Autumn 2022", "cover": "autumn-2022", "url": "/s/PF-Newsletter-Autumn-2022-Final.pdf"},
+    {"title": "Summer 2022", "cover": "summer-2022", "url": "/s/PF-Newsletter-Summer-2022.pdf"},
+    {"title": "Winter 2022", "cover": "winter-2022", "url": "/s/PF-Newsletter-Feb-2022-website-version-v1-gk3d.pdf"},
+    {"title": "Winter 2021", "cover": "winter-2021", "url": "/s/PFS-Newsletter-Winter-2021-fe8b.pdf"}
+  ]
+}
