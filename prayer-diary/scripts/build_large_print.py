@@ -64,7 +64,7 @@ def pages_for(month, n):
     first = [
         Text(LM, 18, 130, 16, [("LP Title", "Prayer diary")], name="Title"),
         Text(LM, 35, 130, 9, [("LP Subtitle", f"{mname} {month.YEAR}, large print")], name="Subtitle"),
-        Img(E.PW - LM - 40, 18, 40, 22, label="PFS logo\n(colour)"),
+        B.logo(E.PW - LM - 46, 23, 46),
         Box(LM, 49, W, 1.5, fill="PFS Yellow", name="Rule"),
         Text(LM, 55, W, 20, [("LP Intro", month.INTRO.replace("\n", " "))], name="Intro"),
         Text(LM, 80, W, BOT - 80, story(month), thread="lp", name="Diary p1"),

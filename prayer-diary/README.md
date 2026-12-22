@@ -14,12 +14,8 @@ A redesigned version of the Prison Fellowship Scotland prayer diary, made to ope
 1. Install Poppins (all weights, from Google Fonts) before you open the file.
 2. In Affinity, go to File > Open and choose the `.idml` file. Save it straight away as `.afpub`. That file becomes your master template.
 3. Check File > Document Setup: A4, 3 mm bleed, CMYK/8.
-4. Replace the three placeholders (dashed boxes and the grey square):
-   - the white logo in the header (File > Place, a vector PDF or SVG if you have one);
-   - the small white logo in the footer;
-   - the PrayerMate QR code.
-5. Add the charity number in the footer, where it says `[VERIFY SC number]`.
-6. Delete the "Placeholder Labels" layer.
+
+The logos and the PrayerMate QR code are already in place as vector shapes, so there are no linked images to find. The logo outlines come from the supplied artwork in `assets/logos/` (`scripts/trace_logo.py`). The builders need `pip install segno` for the QR code.
 
 ## Doing next month in Affinity
 

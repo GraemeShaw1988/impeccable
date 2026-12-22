@@ -11,7 +11,7 @@ builder (pfs_mockup.py, alongside this file), switched to A4 with 3 mm bleed.
 
 Usage:  python scripts/build_diary.py december_2026.py out/
 """
-import calendar, html, json, os, subprocess, sys, importlib.util
+import calendar, dataclasses, html, json, os, subprocess, sys, importlib.util
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -61,6 +61,22 @@ E.MASTERS["A"] = dict(name="Diary", left=[], right=[])
 
 
 class DiaryIDML(E.IDML):
+    def box_xml(self, it, side):
+        if not isinstance(it, Vec):
+            return super().box_xml(it, side)
+        ox, oy = self.spread_xy(side)
+        X = lambda a, b: f"{ox + (it.x + a * it.w) * E.PT:.4f} {oy + (it.y + b * it.w) * E.PT:.4f}"
+        shapes = []
+        for col, subs in it.parts:
+            geo = "".join('<GeometryPathType PathOpen="false"><PathPointArray>' + "".join(
+                f'<PathPointType Anchor="{X(q[2], q[3])}" LeftDirection="{X(q[0], q[1])}" RightDirection="{X(q[4], q[5])}"/>'
+                for q in sp) + "</PathPointArray></GeometryPathType>" for sp in subs)
+            shapes.append(f'<Polygon Self="{self.uid()}" Name="{E.xa(it.name)}" ItemLayer="{self.layers[it.layer]}" ContentType="Unassigned" '
+                          f'FillColor="{E.col_ref(col)}" StrokeColor="Swatch/None" StrokeWeight="0" ItemTransform="1 0 0 1 0 0">'
+                          f'<Properties><PathGeometry>{geo}</PathGeometry></Properties></Polygon>')
+        return (f'<Group Self="{self.uid()}" Name="{E.xa(it.name)}" ItemLayer="{self.layers[it.layer]}" '
+                f'ItemTransform="1 0 0 1 0 0">{"".join(shapes)}</Group>')
+
     @staticmethod
     def style_attrs(s, full):
         a, p = E.IDML.style_attrs(s, full)
@@ -94,6 +110,53 @@ def day_paras(month):
     return out
 
 
+# exact brand values for the screen PDF (the CMYK swatches are unchanged)
+E.SWATCHES["PFS Logo Blue"] = ((77, 31, 0, 20), "#2F8DCC")
+E.HEX.update({"PFS Navy": "#035495", "PFS Yellow": "#FCC738", "PFS Logo Blue": "#2F8DCC"})
+
+
+@dataclasses.dataclass
+class Vec(Box):
+    """Vector artwork: parts = [(swatch, [subpath])], subpath = [(lx, ly, ax, ay, rx, ry)] in fractions of w."""
+    parts: list = dataclasses.field(default_factory=list)
+
+
+def logo(x, y, w, reversed=False):
+    d = json.load(open(os.path.join(os.path.dirname(HERE), "assets", "logos", "pfs-logo-paths.json")))
+    col = {"wordmark": "Paper", "scotland": "Paper", "reed": "PFS Yellow"} if reversed else \
+          {"wordmark": "PFS Navy", "scotland": "PFS Logo Blue", "reed": "PFS Yellow"}
+    return Vec(x, y, w, w * d["aspect"], name="Prison Fellowship Scotland logo",
+               parts=[(col[k], v) for k, v in d["parts"].items()])
+
+
+def qr(url, x, y, w):
+    """QR code as one outline shape, so no hairlines show between the modules."""
+    import segno
+    m = [[bool(v) for v in r] for r in segno.make(url, error="m", micro=False).matrix]
+    n = len(m); on = lambda r, c: 0 <= r < n and 0 <= c < n and m[r][c]
+    nxt = {}
+    for r in range(n):
+        for c in range(n):
+            if not m[r][c]: continue
+            for test, a, b in ((on(r - 1, c), (c, r), (c + 1, r)), (on(r, c + 1), (c + 1, r), (c + 1, r + 1)),
+                               (on(r + 1, c), (c + 1, r + 1), (c, r + 1)), (on(r, c - 1), (c, r + 1), (c, r))):
+                if not test: nxt.setdefault(a, []).append(b)
+    subs = []
+    while nxt:
+        start = p = next(iter(nxt)); loop = []; prev = None
+        while True:
+            opts = nxt[p]
+            # where two modules touch at a corner, turn right to keep the loops separate
+            q = opts[0] if prev is None or len(opts) == 1 else max(
+                opts, key=lambda o: (p[0] - prev[0]) * (o[1] - p[1]) - (p[1] - prev[1]) * (o[0] - p[0]))
+            opts.remove(q)
+            if not opts: del nxt[p]
+            loop.append(p); prev, p = p, q
+            if p == start: break
+        subs.append([(a / n, b / n) * 3 for a, b in loop])
+    return Vec(x, y, w, w, name="PrayerMate QR code", parts=[("Black", subs)])
+
+
 def build_pages(month):
     mname = calendar.month_name[month.MONTH]
     navy, yellow = "PFS Navy", "PFS Yellow"
@@ -106,7 +169,7 @@ def build_pages(month):
         Box(-B, 38, E.PW + 2 * B, 2.5, fill=yellow, name="Header rule"),
         Text(M, 10, 120, 7, [("Diary Kicker", f"{mname} {month.YEAR}")], name="Month"),
         Text(M, 17.5, 130, 17, [("Diary Title", "Prayer [[Light|Diary]]")], name="Title"),
-        Img(150, 10, 48, 20, label="PFS logo\n(white, vector)", fill="None", stroke="Paper", sw=0.5),
+        logo(150, 14, 48, reversed=True),
         Text(M, 46, 186, 13, [("Diary Intro", month.INTRO)], name="Intro"),
         Text(X1, 62, COLW, 222, days, thread="days", name="Days col 1"),
         Text(X2, 62, COLW, 222, [], thread="days", name="Days col 2"),
@@ -127,20 +190,20 @@ def build_pages(month):
                                        ("Panel Body", "Get a daily reminder on your phone. Scan the code or visit"),
                                        ("Panel Link", month.PRAYERMATE_URL)], name="PrayerMate text"),
         Box(X2 + COLW - 30, qy + 11, 24, 24, fill="Paper", r=1.5, name="QR backing"),
-        Img(X2 + COLW - 28.5, qy + 12.5, 21, 21, label="QR code\n(PrayerMate)", fill="Placeholder Grey"),
+        qr("https://" + month.PRAYERMATE_URL.replace("\n", ""), X2 + COLW - 27.5, qy + 13.5, 19),
         # footer
         Box(-B, fy, E.PW + 2 * B, E.PH - fy + B, fill=navy, name="Footer band"),
         Box(-B, fy, E.PW + 2 * B, 1.5, fill=yellow, name="Footer rule"),
         Text(M, fy + 6.5, 140, 18, [("Footer", "Connect House, 42 Hollowglen Road, Glasgow G32 0DP"),
                                   ("Footer", "0141 266 0136  [[Yellow|•]]  office@pfscotland.org  [[Yellow|•]]  pfscotland.org"),
                                   ("Footer Small", month.CHARITY_LINE)], name="Contact"),
-        Img(E.PW - M - 40, fy + 6.5, 40, 14, label="PFS logo\n(white)", fill="None", stroke="Paper", sw=0.5),
+        logo(E.PW - M - 40, fy + 7.5, 40, reversed=True),
     ]
     return [Page("A", p1, "Front"), Page("A", p2, "Back")]
 
 
 # ------------------------------------------------------------ preview
-def preview_html(pages, fonts_dir):
+def preview_html(pages, fonts_dir, title="Prayer diary"):
     css = [f"@page{{size:{E.PW}mm {E.PH}mm;margin:0}}*{{box-sizing:border-box;margin:0;padding:0}}body{{background:#888}}",
            f".pg{{position:relative;width:{E.PW}mm;height:{E.PH}mm;overflow:hidden;background:#fff;page-break-after:always}}",
            ".it{position:absolute}.tf{overflow:hidden}.tf p{orphans:1;widows:1}.lab{display:flex;align-items:center;justify-content:center;white-space:pre-line}",
@@ -171,7 +234,7 @@ def preview_html(pages, fonts_dir):
         hang = f"<span class='hang'>{r(pre)}</span>" if pre else ""
         return f"<p class='p-{E.cls_(ps)}'>{hang}{r(rest)}</p>"
 
-    out = [f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><style>{''.join(css)}</style></head><body>"]
+    out = [f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><title>{html.escape(title)}</title><style>{''.join(css)}</style></head><body>"]
     for n, pg in enumerate(pages, 1):
         out.append(f"<div class='pg' data-page='{n}'>")
         for it in pg.items:
@@ -183,6 +246,18 @@ def preview_html(pages, fonts_dir):
                 if it.valign != "top": inner = f"<div>{inner}</div>"
                 thr = f" data-thread='{it.thread}'" if it.thread else ""
                 out.append(f"<div class='it tf'{thr} data-name='{html.escape(it.name or '')}' style='{st}padding:{it.inset}mm;{va}'>{inner}</div>")
+            elif isinstance(it, Vec):
+                g = []
+                for col, subs in it.parts:
+                    d = ""
+                    for sp in subs:
+                        P = lambda a, b: f"{a * it.w:.4f} {b * it.w:.4f}"
+                        d += "M" + P(sp[0][2], sp[0][3])
+                        for a, b in zip(sp, list(sp[1:]) + [sp[0]]):
+                            d += "C" + P(a[4], a[5]) + " " + P(b[0], b[1]) + " " + P(b[2], b[3])
+                        d += "Z"
+                    g.append(f"<path fill='{E.HEX[col]}' d='{d}'/>")
+                out.append(f"<svg class='it' role='img' aria-label='{html.escape(it.name)}' style='{st}' viewBox='0 0 {it.w} {it.h}'>{''.join(g)}</svg>")
             else:
                 bd = f"border:{it.sw}pt {'dashed' if isinstance(it, Img) else 'solid'} {E.HEX[it.stroke]};" if it.stroke else ""
                 rad = f"border-radius:{it.r}mm;" if it.r else ""
@@ -212,7 +287,7 @@ const [html, pdf, pngdir] = process.argv.slice(2);
     const cols = fr.map(f => [...f.querySelectorAll('.hang')].map(h => h.textContent.trim()).join(','));
     return { bad, slackPx: slack, cols };
   });
-  await pg.pdf({ path: pdf, printBackground: true, preferCSSPageSize: true });
+  await pg.pdf({ path: pdf, printBackground: true, preferCSSPageSize: true, tagged: true });
   const els = await pg.$$('.pg'); let n = 1;
   for (const el of els) await el.screenshot({ path: `${pngdir}/page-${n++}.png` });
   console.log(JSON.stringify(res)); await b.close();
@@ -231,7 +306,7 @@ def render(pages, out, name, png="png"):
     DiaryIDML(pages, name).build(os.path.join(out, name + ".idml"))
     hp = os.path.abspath(os.path.join(out, name + "_preview.html"))
     fonts = os.path.join(os.path.dirname(HERE), "fonts")
-    open(hp, "w").write(preview_html(pages, "file://" + fonts))
+    open(hp, "w").write(preview_html(pages, "file://" + fonts, name.replace("_", " ")))
     js = os.path.join(out, ".render.cjs"); open(js, "w").write(RENDER_JS)
     r = subprocess.run(["node", js, hp, os.path.abspath(os.path.join(out, name + "_preview.pdf")),
                         os.path.abspath(os.path.join(out, png))], capture_output=True, text=True)
